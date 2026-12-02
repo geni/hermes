@@ -18,12 +18,21 @@ ask :branch, `git rev-parse --abbrev-ref HEAD`.chomp
 # set :deploy_to, "/var/www/my_app_name"
 set :deploy_to, Pathname.new('/opt/hermes/rails')
 
+# The TCP port puma binds on the app hosts (see config/puma.rb) and the path
+# deploy:curl_web fetches after a deploy.
+set :app_port, 2960
+set :app_path, '/dashboard'
+
 # Default value for :format is :airbrussh.
 # set :format, :airbrussh
 
 # You can configure the Airbrussh format using :format_options.
-# These are the defaults.
-# set :format_options, command_output: true, log_file: "log/capistrano.log", color: :auto, truncate: :auto
+# These are the defaults, except for truncate: airbrussh clips output lines to
+# the terminal width by default, which would cut off deploy:curl_web's body.
+set :format_options, :command_output => true,
+                     :log_file       => 'log/capistrano.log',
+                     :color          => :auto,
+                     :truncate       => false
 
 # Default value for :pty is false
 # set :pty, true
