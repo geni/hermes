@@ -77,4 +77,40 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
     assert_equal expected, connection.decode(expected.to_json)
   end
 
+  # encode runs on ActionCable's event loop thread and decode on its worker pool, both
+  # against the same connection, so neither may keep any mutable state of its own.
+  test 'encode and decode are safe to call from many threads' do
+    cable_message = {
+      :identifier => {
+        :channel => HermesChannel.name,
+        :topic   => 'topic',
+      }.to_json,
+      :message    => 'message',
+    }
+
+    expected_encoded = {
+      :subscription => 'topic',
+      :topic        => 'topic',
+      :data         => 'message',
+    }.to_json
+    expected_decoded = connection.decode('hermes:test')
+
+    errors  = Queue.new
+    threads = 4.times.map do
+      Thread.new do
+        200.times do
+          raise 'encode returned the wrong message' unless connection.encode(cable_message) == expected_encoded
+          raise 'decode returned the wrong message' unless connection.decode('hermes:test') == expected_decoded
+        end
+      rescue StandardError => error
+        errors << error
+      end
+    end
+    threads.each(&:join)
+
+    failures = []
+    failures << errors.pop until errors.empty?
+    assert_empty failures, "concurrent encode/decode failed: #{failures.map(&:message).uniq.join('; ')}"
+  end
+
 end # class ApplicationCable::ConnectionTest
