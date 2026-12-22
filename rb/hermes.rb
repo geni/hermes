@@ -1,6 +1,12 @@
 require 'rubygems'
 require 'faraday'
-require 'faraday_middleware'
+
+# `faraday.request :json` below is FaradayMiddleware::EncodeJson on Faraday 0.x and 1.x -- without
+# this require, building the connection raises ":json is not registered on Faraday::Request".
+# Faraday 2 registers Faraday::Request::Json itself and the faraday_middleware gem is gone from the
+# bundle, so requiring it there is a LoadError.  Geni runs both: faraday 0.8.7 in the Rails 2.3 app,
+# faraday 2.x in the Rails 8 one, against this same file.
+require 'faraday_middleware' if Faraday::VERSION.to_i < 2
 
 class Hermes
   class NetworkException < StandardError
